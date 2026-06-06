@@ -1,3 +1,4 @@
+import json
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ class Huffman:
         self._logger = logging.getLogger("huffman")
         self._logger.debug("Initializing Huffman class")
         self._huffman_tree_root: InternalNode | None = None
-        self._encoding_table: dict[int, HuffmanCode] = {}
+        self._encoding_table: dict[int, str] = {}
 
 
     def encode(self, file_name: str) -> bytes:
@@ -34,7 +35,7 @@ class Huffman:
 
         print("Encoding for", chr(content[0]), "is", self._encode_byte(content[0]))
 
-        print(self._encoding_table)
+        print(json.dumps(self._encoding_table, indent=4))
         return 1
 
     def _build_frequency_map(self, content: bytes) -> dict[int, int]:
@@ -68,16 +69,14 @@ class Huffman:
         while len(stack) > 0:
             element, encoding = stack.pop()
             if element.is_leaf():
-                value = int("".join(encoding), 2)
-                length = len(encoding)
-                self._encoding_table[element.value()] = HuffmanCode(value=value, length=length)
+                self._encoding_table[element.value()] = "".join(encoding)
             else:
                 if (left := element.left()) is not None:
                     stack.append([left, [*encoding, "0"]])
                 if (right := element.right()) is not None:
                     stack.append([right, [*encoding, "1"]])
 
-    def _encode_byte(self, byte: int) -> HuffmanCode:
+    def _encode_byte(self, byte: int) -> str:
         """
             Encode the given byte using the huffman tree.
         """
