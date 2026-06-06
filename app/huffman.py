@@ -1,14 +1,21 @@
 import logging
 from collections import defaultdict
+from dataclasses import dataclass
 
 from app.tree import InternalNode
 
+@dataclass
+class HuffmanCode:
+    value: int
+    length: int
 
 class Huffman:
 
     def __init__(self):
         self._logger = logging.getLogger("huffman")
         self._logger.debug("Initializing Huffman class")
+        self._huffman_tree_root: InternalNode | None = None
+        self._encoding_table: dict[int, HuffmanCode] = {}
 
 
     def encode(self, file_name: str) -> bytes:
@@ -22,18 +29,13 @@ class Huffman:
 
         frequency_map = self._build_frequency_map(content)
 
-        root_node = self._build_huffman_tree(frequency_map)
-        if root_node is None:
-            raise Exception("Can't build Huffman tree")
+        self._build_huffman_tree(frequency_map)
+        self._build_encoding_table()
 
-        character = content[0]
+        print("Encoding for", chr(content[0]), "is", self._encode_byte(content[0]))
 
-        print("Got character", chr(character), "weight", frequency_map[character])
-
-        encoding = self._encode_character(root_node, character)
-
-        print(encoding)
-        return root_node
+        print(self._encoding_table)
+        return 1
 
     def _build_frequency_map(self, content: bytes) -> dict[int, int]:
         """
@@ -46,20 +48,39 @@ class Huffman:
             frequency_map[byte] += 1
         return frequency_map
 
-    def _build_huffman_tree(self, frequency_map: dict[int, int]) -> InternalNode | None:
+    def _build_huffman_tree(self, frequency_map: dict[int, int]):
         """
             Builds the huffman tree from a given frequency map.
         :param frequency_map: The frequency map.
         :return: An internal node representing the root of the tree.
         """
-        return InternalNode.from_frequency_map(frequency_map)
+        self._huffman_tree_root = InternalNode.from_frequency_map(frequency_map)
+        if self._huffman_tree_root is None:
+            raise Exception("Can't build Huffman tree")
 
-    def _encode_character(self, huffman_tree: InternalNode, character: int) -> int:
+    def _build_encoding_table(self):
         """
-            Search for the character in the tree in order get it's encoding bytes.
-        :param huffman_tree: The huffman ree
-        :param character: The character.
+            Builds the encoding table for huffman using a Depth First Search algorithm on the tree.
         """
-        buffer = []
+        stack = []
+        root = self._huffman_tree_root
+        stack.append([root, []])
+        while len(stack) > 0:
+            element, encoding = stack.pop()
+            if element.is_leaf():
+                value = int("".join(encoding), 2)
+                length = len(encoding)
+                self._encoding_table[element.value()] = HuffmanCode(value=value, length=length)
+            else:
+                if (left := element.left()) is not None:
+                    stack.append([left, [*encoding, "0"]])
+                if (right := element.right()) is not None:
+                    stack.append([right, [*encoding, "1"]])
 
-        return 0
+    def _encode_byte(self, byte: int) -> HuffmanCode:
+        """
+            Encode the given byte using the huffman tree.
+        """
+        if byte in self._encoding_table:
+            return self._encoding_table[byte]
+        raise Exception(f"Can't encode byte {byte}. It is not found in the encoding table.")
