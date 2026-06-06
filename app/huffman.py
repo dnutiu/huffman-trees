@@ -1,5 +1,7 @@
 import logging
-import collections
+import heapq
+from collections import defaultdict
+
 
 class Huffman:
 
@@ -18,7 +20,14 @@ class Huffman:
             content = fh.read()
 
         content_bytes = bytearray(content, "utf-8")
-        frequency_map = collections.Counter(content_bytes)
+        frequency_map = defaultdict(lambda: 0)
+        for char in content_bytes:
+            frequency_map[char] += 1
 
+        # for item in sorted(frequency_map.items(), key=lambda x: x[1]):
+        #     print(item)
+        binary_heap = []
+        for item in frequency_map.items():
+            heapq.heappush(binary_heap, (item[1], item[0]))
 
-        return None
+        return binary_heap
