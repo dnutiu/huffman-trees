@@ -1,16 +1,11 @@
 import logging
+import time
 from collections import defaultdict
-from dataclasses import dataclass
 
 from bitstring import BitArray
 
+from app import utils
 from app.tree import InternalNode
-
-
-@dataclass
-class HuffmanCode:
-    value: int
-    length: int
 
 
 class Huffman:
@@ -46,15 +41,18 @@ class Huffman:
         :param content: The content bytes.
         :param destination: The destination file name
         """
-        with open(destination, "wb") as fh:
-            content.tofile(fh)
+        with utils.Timer(name="Write to destination", logger=self._logger):
+            with open(destination, "wb") as fh:
+                content.tofile(fh)
+            self._logger.debug(f"Wrote {content.len} bits to destination file: {destination}")
 
     def _get_encoded_file_contents(self, content: bytes) -> BitArray:
-        buffer = []
-        for byte in content:
-            buffer.append(self._encode_byte(byte))
-        bit_array = BitArray(bin="".join(buffer))
-        return bit_array
+        with utils.Timer(name="Encode source file", logger=self._logger):
+            buffer = []
+            for byte in content:
+                buffer.append(self._encode_byte(byte))
+            bit_array = BitArray(bin="".join(buffer))
+            return bit_array
 
     def _build_frequency_map(self, content: bytes) -> dict[int, int]:
         """
@@ -62,10 +60,11 @@ class Huffman:
         :param content: The source content bytes.
         :return: A frequency map dictionary.
         """
-        frequency_map = defaultdict(lambda: 0)
-        for byte in content:
-            frequency_map[byte] += 1
-        return frequency_map
+        with utils.Timer(name="Build frequency map", logger=self._logger):
+            frequency_map = defaultdict(lambda: 0)
+            for byte in content:
+                frequency_map[byte] += 1
+            return frequency_map
 
     def _build_huffman_tree(self, frequency_map: dict[int, int]):
         """
@@ -73,26 +72,28 @@ class Huffman:
         :param frequency_map: The frequency map.
         :return: An internal node representing the root of the tree.
         """
-        self._huffman_tree_root = InternalNode.from_frequency_map(frequency_map)
-        if self._huffman_tree_root is None:
-            raise Exception("Can't build Huffman tree")
+        with utils.Timer(name="Build huffman tree", logger=self._logger):
+            self._huffman_tree_root = InternalNode.from_frequency_map(frequency_map)
+            if self._huffman_tree_root is None:
+                raise Exception("Can't build Huffman tree")
 
     def _build_encoding_table(self):
         """
         Builds the encoding table for huffman using a Depth First Search algorithm on the tree.
         """
-        stack = []
-        root = self._huffman_tree_root
-        stack.append([root, []])
-        while len(stack) > 0:
-            element, encoding = stack.pop()
-            if element.is_leaf():
-                self._encoding_table[element.value()] = "".join(encoding)
-            else:
-                if (left := element.left()) is not None:
-                    stack.append([left, [*encoding, "0"]])
-                if (right := element.right()) is not None:
-                    stack.append([right, [*encoding, "1"]])
+        with utils.Timer(name="Build encoding table", logger=self._logger):
+            stack = []
+            root = self._huffman_tree_root
+            stack.append([root, []])
+            while len(stack) > 0:
+                element, encoding = stack.pop()
+                if element.is_leaf():
+                    self._encoding_table[element.value()] = "".join(encoding)
+                else:
+                    if (left := element.left()) is not None:
+                        stack.append([left, [*encoding, "0"]])
+                    if (right := element.right()) is not None:
+                        stack.append([right, [*encoding, "1"]])
 
     def _encode_byte(self, byte: int) -> str:
         """
