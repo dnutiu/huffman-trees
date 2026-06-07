@@ -49,6 +49,7 @@ class Huffman:
         bit_array.append(encoded_content)
 
         self._write_to_destination_file(bit_array, destination)
+        self._logger.info(f"Done encoding {file_name}.")
 
     def decode(self, file_name: str, destination: str):
         """
@@ -67,6 +68,7 @@ class Huffman:
             # Write decoded contents to the file
             with open(destination, "wb") as fh:
                 fh.write(buffer)
+        self._logger.info(f"Done decoding {file_name}.")
 
     def _decode_file_contents(self, decoding_table: dict[Any, Any], encoded_content: bytes, padding_bits: int) -> bytearray:
         """

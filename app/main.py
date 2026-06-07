@@ -1,13 +1,14 @@
 import logging
+import os
 
 from app.huffman import Huffman
 
 
 def main():
-    logging.basicConfig(level="DEBUG")
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", default="INFO"))
     huffman = Huffman()
-    huffman.encode("/home/dnutiu/Downloads/540A1037.CR3", "test.bin")
-    huffman.decode("test.bin", "test-decoded.CR3")
+    huffman.encode("/home/dnutiu/Downloads/CHANGES.txt", "test.bin")
+    huffman.decode("test.bin", "test-decoded.txt")
 
 
 if __name__ == "__main__":
