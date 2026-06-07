@@ -1,4 +1,3 @@
-import io
 import logging
 import pickle
 from collections import defaultdict
@@ -70,6 +69,17 @@ class Huffman:
                 fh.write(buffer)
 
     def _decode_file_contents(self, decoding_table: dict[Any, Any], encoded_content: bytes, padding_bits: int) -> bytearray:
+        """
+            Decodes the contents of the encoded file.
+
+            It does a brute force scan through the bits and searches in the decoding table for values.
+            Uses a simple chunk with raw strings instead of StringIO or raw lists due to speed reasons.
+
+        :param decoding_table: The decoding table.
+        :param encoded_content: The encoded content as bytes.
+        :param padding_bits: The padded bits.
+        :return: The decoded content bytes.
+        """
         with Timer(name="Decode file contents", logger=self._logger):
             # Decode file contents
             bit_array = BitArray(encoded_content)
@@ -89,6 +99,11 @@ class Huffman:
             return buffer
 
     def _build_decoding_table(self, encoding_table: dict[int, str]) -> dict[Any, Any]:
+        """
+            Builds the decoding table given the encoding table.
+        :param encoding_table: The encoding table.
+        :return: The decoding table.
+        """
         with Timer(name="Build decoding table", logger=self._logger):
             # Reverse encoding table
             decoding_table = {}
@@ -97,6 +112,11 @@ class Huffman:
             return decoding_table
 
     def _read_encoded_file(self, file_name: str) -> tuple[bytes, dict[int, str], int]:
+        """
+            Reads the encoded file.
+        :param file_name: The path to the encoded file.
+        :return: A tuple of encoded content, encoding table and padding bits.
+        """
         with Timer(name="Read encoded file", logger=self._logger):
             with open(file_name, "rb") as fh:
                 encoding_table_length = unpack("<H", fh.read(2))[0]
@@ -119,6 +139,11 @@ class Huffman:
             )
 
     def _get_encoded_file_contents(self, content: bytes) -> BitArray:
+        """
+            Given unencoded contents it encodes them with huffman codes.
+        :param content: The raw content bytes.
+        :return: The encoded content bytes.
+        """
         with utils.Timer(name="Encode source file", logger=self._logger):
             buffer = []
             for byte in content:
