@@ -1,7 +1,7 @@
 """
 utils.py contains generic utility function that can be copy-pasted to any project.
 """
-
+import logging
 from time import time
 
 

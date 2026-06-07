@@ -2,11 +2,13 @@ import logging
 import pickle
 from collections import defaultdict
 from struct import pack, unpack
+from typing import Any
 
 from bitstring import BitArray
 
 from app import utils
 from app.tree import InternalNode
+from app.utils import Timer
 
 
 class Huffman:
@@ -55,37 +57,53 @@ class Huffman:
         :param file_name: The source file name.
         :param destination:  The destination file name.
         """
-        with open(file_name, "rb") as fh:
-            encoding_table_length = unpack("<H", fh.read(2))[0]
-            encoding_table = pickle.loads(fh.read(encoding_table_length))
-            padding_bits = unpack("<B", fh.read(1))[0]
-            encoded_content = fh.read()
+        encoded_content, encoding_table, padding_bits = self._read_encoded_file(file_name)
 
-        # Reverse encoding table
-        decoding_table = {}
-        for k, v in encoding_table.items():
-            decoding_table[v] = k
+        decoding_table = self._build_decoding_table(encoding_table)
 
-        # Decode file contents
-        bit_array = BitArray(encoded_content)
-        buffer = bytearray()
-        chunk = []
+        buffer = self._decode_file_contents(decoding_table, encoded_content, padding_bits)
 
-        if padding_bits == 0:
-            buffer_to_scan = bit_array.b
-        else:
-            buffer_to_scan = bit_array.b[:-padding_bits]
+        with Timer("Write decoded contents to file", logger=self._logger):
+            # Write decoded contents to the file
+            with open(destination, "wb") as fh:
+                fh.write(buffer)
 
-        for item in buffer_to_scan:
-            chunk.append(item)
-            code = "".join(chunk)
-            if code in decoding_table:
-                buffer.append(decoding_table[code])
-                chunk = []
+    def _decode_file_contents(self, decoding_table: dict[Any, Any], encoded_content: bytes, padding_bits: int) -> bytearray:
+        with Timer(name="Decode file contents", logger=self._logger):
+            # Decode file contents
+            bit_array = BitArray(encoded_content)
+            buffer = bytearray()
+            chunk = []
 
-        # Write decoded contents to the file
-        with open(destination, "wb") as fh:
-            fh.write(buffer)
+            if padding_bits == 0:
+                buffer_to_scan = bit_array.b
+            else:
+                buffer_to_scan = bit_array.b[:-padding_bits]
+
+            for item in buffer_to_scan:
+                chunk.append(item)
+                code = "".join(chunk)
+                if code in decoding_table:
+                    buffer.append(decoding_table[code])
+                    chunk = []
+            return buffer
+
+    def _build_decoding_table(self, encoding_table: dict[int, str]) -> dict[Any, Any]:
+        with Timer(name="Build decoding table", logger=self._logger):
+            # Reverse encoding table
+            decoding_table = {}
+            for k, v in encoding_table.items():
+                decoding_table[v] = k
+            return decoding_table
+
+    def _read_encoded_file(self, file_name: str) -> tuple[bytes, dict[int, str], int]:
+        with Timer(name="Read encoded file", logger=self._logger):
+            with open(file_name, "rb") as fh:
+                encoding_table_length = unpack("<H", fh.read(2))[0]
+                encoding_table = pickle.loads(fh.read(encoding_table_length))
+                padding_bits = unpack("<B", fh.read(1))[0]
+                encoded_content = fh.read()
+            return encoded_content, encoding_table, padding_bits
 
     def _write_to_destination_file(self, content: BitArray, destination: str):
         """

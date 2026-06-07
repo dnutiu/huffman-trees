@@ -6,8 +6,8 @@ from app.huffman import Huffman
 def main():
     logging.basicConfig(level="DEBUG")
     huffman = Huffman()
-    huffman.encode("../huffman.md", "test.bin")
-    huffman.decode("test.bin", "test-decoded.md")
+    huffman.encode("/home/dnutiu/Downloads/540A1037.CR3", "test.bin")
+    huffman.decode("test.bin", "test-decoded.CR3")
 
 
 if __name__ == "__main__":
