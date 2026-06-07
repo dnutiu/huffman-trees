@@ -1,8 +1,8 @@
 import logging
-import time
+import pickle
 from collections import defaultdict
 
-from bitstring import BitArray
+from bitstring import BitArray, pack
 
 from app import utils
 from app.tree import InternalNode
@@ -32,7 +32,14 @@ class Huffman:
         self._build_encoding_table()
 
         bit_array = BitArray()
+        encoding_table = pickle.dumps(self._encoding_table)
+        # 2 bytes unsigned integer for the encoding table length
+        bit_array.append(pack("uintbe:16=a", a=len(encoding_table)))
+        # the whole encoding table pickled
+        bit_array.append(encoding_table)
+        # the huffman encoded file contents
         bit_array.append(self._get_encoded_file_contents(content))
+        
         self._write_to_destination_file(bit_array, destination)
 
     def _write_to_destination_file(self, content: BitArray, destination: str):
