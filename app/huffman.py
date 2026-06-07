@@ -38,7 +38,13 @@ class Huffman:
         # the whole encoding table pickled
         bit_array.append(encoding_table)
         # the huffman encoded file contents
-        bit_array.append(self._get_encoded_file_contents(content))
+        encoded_content = self._get_encoded_file_contents(content)
+        if len(encoded_content) % 8 == 0:
+            encoded_content_padding_bits = 0
+        else:
+            encoded_content_padding_bits = 8 - (len(encoded_content) % 8)
+        bit_array.append(pack("<B", encoded_content_padding_bits))
+        bit_array.append(encoded_content)
 
         self._write_to_destination_file(bit_array, destination)
 
@@ -52,8 +58,10 @@ class Huffman:
         with open(file_name, "rb") as fh:
             encoding_table_length = unpack("<H", fh.read(2))[0]
             encoding_table = pickle.loads(fh.read(encoding_table_length))
+            padding_bits = unpack("<B", fh.read(1))[0]
             encoded_content = fh.read()
 
+        # Reverse encoding table
         decoding_table = {}
         for k, v in encoding_table.items():
             decoding_table[v] = k
@@ -62,7 +70,13 @@ class Huffman:
         bit_array = BitArray(encoded_content)
         buffer = bytearray()
         chunk = []
-        for item in bit_array.b:
+
+        if padding_bits == 0:
+            buffer_to_scan = bit_array.b
+        else:
+            buffer_to_scan = bit_array.b[:-padding_bits]
+
+        for item in buffer_to_scan:
             chunk.append(item)
             code = "".join(chunk)
             if code in decoding_table:
