@@ -1,8 +1,9 @@
 import logging
 import pickle
 from collections import defaultdict
+from struct import pack, unpack
 
-from bitstring import BitArray, pack
+from bitstring import BitArray
 
 from app import utils
 from app.tree import InternalNode
@@ -18,10 +19,9 @@ class Huffman:
 
     def encode(self, file_name: str, destination: str):
         """
-            Encodes a given file into huffman bytes.
+            Encodes a given file into huffman bytes and writes it to disk..
         :param file_name: The path to the file name.
         :param destination: The path to the destination file name.
-        :return: The huffman encoded bytes.
         """
         with open(file_name, "rb") as fh:
             content = fh.read()
@@ -34,13 +34,44 @@ class Huffman:
         bit_array = BitArray()
         encoding_table = pickle.dumps(self._encoding_table)
         # 2 bytes unsigned integer for the encoding table length
-        bit_array.append(pack("uintbe:16=a", a=len(encoding_table)))
+        bit_array.append(pack("<H", len(encoding_table)))
         # the whole encoding table pickled
         bit_array.append(encoding_table)
         # the huffman encoded file contents
         bit_array.append(self._get_encoded_file_contents(content))
 
         self._write_to_destination_file(bit_array, destination)
+
+    def decode(self, file_name: str, destination: str):
+        """
+            Decodes the source file and writes the decoded content into the destination file.
+            File will be overwritten if it exists.
+        :param file_name: The source file name.
+        :param destination:  The destination file name.
+        """
+        with open(file_name, "rb") as fh:
+            encoding_table_length = unpack("<H", fh.read(2))[0]
+            encoding_table = pickle.loads(fh.read(encoding_table_length))
+            encoded_content = fh.read()
+
+        decoding_table = {}
+        for k, v in encoding_table.items():
+            decoding_table[v] = k
+
+        # Decode file contents
+        bit_array = BitArray(encoded_content)
+        buffer = bytearray()
+        chunk = []
+        for item in bit_array.b:
+            chunk.append(item)
+            code = "".join(chunk)
+            if code in decoding_table:
+                buffer.append(decoding_table[code])
+                chunk = []
+
+        # Write decoded contents to the file
+        with open(destination, "wb") as fh:
+            fh.write(buffer)
 
     def _write_to_destination_file(self, content: BitArray, destination: str):
         """
