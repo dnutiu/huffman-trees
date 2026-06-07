@@ -39,7 +39,7 @@ class Huffman:
         bit_array.append(encoding_table)
         # the huffman encoded file contents
         bit_array.append(self._get_encoded_file_contents(content))
-        
+
         self._write_to_destination_file(bit_array, destination)
 
     def _write_to_destination_file(self, content: BitArray, destination: str):
@@ -51,7 +51,9 @@ class Huffman:
         with utils.Timer(name="Write to destination", logger=self._logger):
             with open(destination, "wb") as fh:
                 content.tofile(fh)
-            self._logger.debug(f"Wrote {content.len} bits to destination file: {destination}")
+            self._logger.debug(
+                f"Wrote {content.len} bits to destination file: {destination}"
+            )
 
     def _get_encoded_file_contents(self, content: bytes) -> BitArray:
         with utils.Timer(name="Encode source file", logger=self._logger):

@@ -1,7 +1,9 @@
 """
-    utils.py contains generic utility function that can be copy-pasted to any project.
+utils.py contains generic utility function that can be copy-pasted to any project.
 """
+
 from time import time
+
 
 # noinspection PyUnresolvedReferences
 class Timer:
