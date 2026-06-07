@@ -1,5 +1,12 @@
 [project]
 name = "huffmantrees"
 version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = []
+requires-python = ">=3.14"
+dependencies = [
+    "bitstring>=4.4.0",
+]
+
+[dependency-groups]
+dev = [
+    "black>=26.5.1",
+]

@@ -1,14 +1,17 @@
-import json
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
 
+from bitstring import BitArray
+
 from app.tree import InternalNode
+
 
 @dataclass
 class HuffmanCode:
     value: int
     length: int
+
 
 class Huffman:
 
@@ -18,11 +21,11 @@ class Huffman:
         self._huffman_tree_root: InternalNode | None = None
         self._encoding_table: dict[int, str] = {}
 
-
-    def encode(self, file_name: str) -> bytes:
+    def encode(self, file_name: str, destination: str):
         """
             Encodes a given file into huffman bytes.
         :param file_name: The path to the file name.
+        :param destination: The path to the destination file name.
         :return: The huffman encoded bytes.
         """
         with open(file_name, "rb") as fh:
@@ -33,10 +36,25 @@ class Huffman:
         self._build_huffman_tree(frequency_map)
         self._build_encoding_table()
 
-        print("Encoding for", chr(content[0]), "is", self._encode_byte(content[0]))
+        bit_array = BitArray()
+        bit_array.append(self._get_encoded_file_contents(content))
+        self._write_to_destination_file(bit_array, destination)
 
-        print(json.dumps(self._encoding_table, indent=4))
-        return 1
+    def _write_to_destination_file(self, content: BitArray, destination: str):
+        """
+            Writes the bytes to the destination file.
+        :param content: The content bytes.
+        :param destination: The destination file name
+        """
+        with open(destination, "wb") as fh:
+            content.tofile(fh)
+
+    def _get_encoded_file_contents(self, content: bytes) -> BitArray:
+        buffer = []
+        for byte in content:
+            buffer.append(self._encode_byte(byte))
+        bit_array = BitArray(bin="".join(buffer))
+        return bit_array
 
     def _build_frequency_map(self, content: bytes) -> dict[int, int]:
         """
@@ -61,7 +79,7 @@ class Huffman:
 
     def _build_encoding_table(self):
         """
-            Builds the encoding table for huffman using a Depth First Search algorithm on the tree.
+        Builds the encoding table for huffman using a Depth First Search algorithm on the tree.
         """
         stack = []
         root = self._huffman_tree_root
@@ -78,8 +96,10 @@ class Huffman:
 
     def _encode_byte(self, byte: int) -> str:
         """
-            Encode the given byte using the huffman tree.
+        Encode the given byte using the huffman tree.
         """
         if byte in self._encoding_table:
             return self._encoding_table[byte]
-        raise Exception(f"Can't encode byte {byte}. It is not found in the encoding table.")
+        raise Exception(
+            f"Can't encode byte {byte}. It is not found in the encoding table."
+        )

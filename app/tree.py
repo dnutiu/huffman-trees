@@ -6,7 +6,7 @@ from functools import total_ordering
 
 class BaseTreeNode(abc.ABC):
     """
-        Abstract base tree class that models a huffman tree.
+    Abstract base tree class that models a huffman tree.
     """
 
     def __init__(self, weight: int, is_leaf: bool = False):
@@ -55,7 +55,9 @@ class InternalNode(BaseTreeNode):
         return self.weight() < other.weight()
 
     @staticmethod
-    def from_frequency_map(frequency_map: dict[int, int]) -> typing.Optional["InternalNode"]:
+    def from_frequency_map(
+        frequency_map: dict[int, int],
+    ) -> typing.Optional["InternalNode"]:
         """
             Builds the huffman tree from a given frequency map.
         :param frequency_map: The frequency map.
