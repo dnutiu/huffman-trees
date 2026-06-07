@@ -1,3 +1,4 @@
+import io
 import logging
 import pickle
 from collections import defaultdict
@@ -73,19 +74,18 @@ class Huffman:
             # Decode file contents
             bit_array = BitArray(encoded_content)
             buffer = bytearray()
-            chunk = []
 
             if padding_bits == 0:
                 buffer_to_scan = bit_array.b
             else:
                 buffer_to_scan = bit_array.b[:-padding_bits]
 
+            chunk = ""
             for item in buffer_to_scan:
-                chunk.append(item)
-                code = "".join(chunk)
-                if code in decoding_table:
-                    buffer.append(decoding_table[code])
-                    chunk = []
+                chunk += item
+                if chunk in decoding_table:
+                    buffer.append(decoding_table[chunk])
+                    chunk = ""
             return buffer
 
     def _build_decoding_table(self, encoding_table: dict[int, str]) -> dict[Any, Any]:
