@@ -20,6 +20,16 @@ On huffman.md file if compressed by this code I have achieved a compression rati
 
 On a PNG file the compression didn't work, mainly because PNGs are already optimized and compressed.
 
+# Usage
+
+You can test the program from its CLI interface.
+
+```shell
+(huffmantreespy) PS D:\huffmantreespy> python -m app.main
+usage: HuffmanTrees [-h] -i INPUT -o OUTPUT {encode,decode}
+HuffmanTrees: error: the following arguments are required: operation, -i/--input, -o/--output
+```
+
 ### Resources
 
 - https://codingchallenges.substack.com/p/from-the-challenges-huffman
