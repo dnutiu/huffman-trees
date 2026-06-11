@@ -25,7 +25,7 @@ On a PNG file the compression didn't work, mainly because PNGs are already optim
 You can test the program from its CLI interface.
 
 ```shell
-(huffmantreespy) PS D:\huffmantreespy> python -m app.main
+(HuffmanTrees) ➜  HuffmanTrees git:(master) ✗ python main.py 
 usage: HuffmanTrees [-h] -i INPUT -o OUTPUT {encode,decode}
 HuffmanTrees: error: the following arguments are required: operation, -i/--input, -o/--output
 ```
